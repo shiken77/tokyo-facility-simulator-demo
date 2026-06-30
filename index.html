@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tokyo Facility Investment Simulator</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Counterfactual mobility decision support</p>
+        <h1>Tokyo Facility Investment Simulator</h1>
+        <p class="header-description">A policy simulator for urban facility investment and divestment, providing decision support for private-sector firms and government agencies.</p>
+      </div>
+      <div class="header-meta">
+        <span class="status-dot"></span>
+        <span>Tokyo 23 wards</span>
+        <span class="divider"></span>
+        <strong id="grid-count">Loading grid...</strong>
+        <span class="demo-badge">SYNTHETIC DEMO</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="scenario-panel" aria-label="Scenario controls">
+        <div class="panel-heading">
+          <div>
+            <p class="step">SCENARIO</p>
+            <h2>Facility intervention</h2>
+          </div>
+          <button class="icon-button" id="reset-button" title="Reset scenario" aria-label="Reset scenario">↺</button>
+        </div>
+
+        <label class="field-label" for="facility-type">Facility type</label>
+        <select id="facility-type">
+          <option value="convenience">Convenience store</option>
+          <option value="restaurant">Restaurant</option>
+          <option value="retail">Large retail</option>
+          <option value="leisure">Leisure facility</option>
+        </select>
+
+        <label class="field-label">Intervention</label>
+        <div class="segmented" role="group" aria-label="Intervention direction">
+          <button class="segment active" data-direction="open">Add facilities</button>
+          <button class="segment" data-direction="close">Remove facilities</button>
+        </div>
+
+        <div class="range-row">
+          <label class="field-label" for="investment">Facility quantity</label>
+          <strong id="investment-value">12 facilities</strong>
+        </div>
+        <input id="investment" type="range" min="1" max="50" value="12" step="1" />
+        <div class="range-labels"><span>1 facility</span><span>50 facilities</span></div>
+
+        <fieldset>
+          <legend>Social priority</legend>
+          <label class="check-row"><input id="senior-priority" type="checkbox" checked /><span>Older adults (60+)</span></label>
+          <label class="check-row"><input id="mother-priority" type="checkbox" checked /><span>Working mothers</span></label>
+        </fieldset>
+
+        <div class="assumption-box">
+          <p>Model input</p>
+          <span>Grid context + demographics + accessibility + intervention condition</span>
+        </div>
+
+        <button class="primary-button" id="simulate-button">Simulate selected grid</button>
+        <p class="microcopy">Select any grid on the map. Scores update from a deterministic demo model prepared for later PSM+DiD and PPFL integration.</p>
+      </aside>
+
+      <section class="map-section" aria-label="Tokyo grid map">
+        <div class="map-toolbar">
+          <div class="layer-tabs" role="tablist" aria-label="Map metric">
+            <button class="layer-tab active" data-layer="alignment">Policy alignment</button>
+            <button class="layer-tab" data-layer="social">Social benefit</button>
+            <button class="layer-tab" data-layer="commercial">Commercial demand</button>
+          </div>
+          <div class="map-actions">
+            <button class="map-button" id="zoom-out" title="Zoom out">−</button>
+            <button class="map-button" id="zoom-in" title="Zoom in">+</button>
+            <button class="map-button map-button-wide" id="fit-map">Fit Tokyo</button>
+          </div>
+        </div>
+
+        <div class="map-canvas" id="map-canvas">
+          <svg id="tokyo-map" role="img" aria-label="Interactive investment grid over Tokyo 23 wards"></svg>
+          <div class="map-loading" id="map-loading">Preparing Tokyo grid...</div>
+          <div class="map-hint">Drag to pan · Scroll to zoom · Click a grid to inspect</div>
+          <div class="legend" id="legend"></div>
+          <div class="osm-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors</div>
+        </div>
+
+        <div class="portfolio-strip">
+          <div>
+            <p class="step">PORTFOLIO</p>
+            <div class="portfolio-summary"><strong id="portfolio-count">0 grids</strong><span id="portfolio-budget">0 facilities planned</span></div>
+          </div>
+          <div class="portfolio-items" id="portfolio-items"><span class="empty-portfolio">No investments added</span></div>
+          <button class="secondary-button" id="clear-portfolio">Clear</button>
+        </div>
+      </section>
+
+      <aside class="results-panel" aria-label="Simulation results">
+        <div class="selected-location">
+          <div>
+            <p class="step">SELECTED GRID</p>
+            <h2 id="selected-grid">Select a grid</h2>
+          </div>
+          <span id="grid-rank">—</span>
+        </div>
+
+        <div class="score-pair">
+          <div class="score social-score">
+            <span>Social benefit</span>
+            <strong id="social-score">—</strong>
+            <small id="social-change">Awaiting selection</small>
+          </div>
+          <div class="score commercial-score">
+            <span>Commercial demand</span>
+            <strong id="commercial-score">—</strong>
+            <small id="commercial-change">Awaiting selection</small>
+          </div>
+        </div>
+
+        <div class="classification" id="classification">
+          <span class="classification-dot"></span>
+          <div><small>POLICY POSITION</small><strong id="class-title">Not classified</strong></div>
+        </div>
+
+        <div class="quadrant-wrap">
+          <div class="quadrant-title"><strong>Alignment matrix</strong><span>Scenario score</span></div>
+          <div class="quadrant" id="quadrant">
+            <div class="q q-tl">Policy-critical</div>
+            <div class="q q-tr">Win-win</div>
+            <div class="q q-bl">Low priority</div>
+            <div class="q q-br">Market-driven</div>
+            <span class="axis-y">SOCIAL</span><span class="axis-x">COMMERCIAL</span>
+            <div class="quadrant-marker" id="quadrant-marker"></div>
+          </div>
+        </div>
+
+        <div class="impact-heading"><strong>Estimated mobility response</strong><span>vs. baseline</span></div>
+        <div class="impact-list">
+          <div><span>Participation</span><strong id="participation">—</strong></div>
+          <div><span>Daily visits</span><strong id="visits">—</strong></div>
+          <div><span>Dwell time</span><strong id="dwell">—</strong></div>
+          <div><span>Equity gap</span><strong id="equity">—</strong></div>
+        </div>
+
+        <div class="context-heading"><strong>Grid context</strong><span>synthetic indicators</span></div>
+        <div class="context-bars" id="context-bars"></div>
+
+        <button class="primary-button add-button" id="add-portfolio" disabled>Add grid to portfolio</button>
+      </aside>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
